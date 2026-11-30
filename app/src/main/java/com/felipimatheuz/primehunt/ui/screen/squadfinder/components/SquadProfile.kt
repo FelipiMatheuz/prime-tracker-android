@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -50,6 +51,7 @@ import com.felipimatheuz.primehunt.ui.theme.PrimeTrackerTheme
 fun SquadProfileContent(
     modifier: Modifier = Modifier,
     userProfile: UserProfile?,
+    isLoading: Boolean = false,
     onSaveProfile: (nickname: String, platform: Platform, region: Region) -> Unit,
     onClose: (() -> Unit)? = null
 ) {
@@ -178,20 +180,28 @@ fun SquadProfileContent(
             val saveButtonInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = {
-                    if (isNicknameValid) {
+                    if (isNicknameValid && !isLoading) {
                         onSaveProfile(nickname.trim(), selectedPlatform, selectedRegion)
                     }
                 },
-                enabled = isNicknameValid,
+                enabled = isNicknameValid && !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .pressScale(saveButtonInteraction, PressIntensity.MODERATE)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.squad_profile_save_button),

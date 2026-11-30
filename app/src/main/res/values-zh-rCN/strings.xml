@@ -83,6 +83,7 @@
     <string name="squad_list_filter_region_all">区域: 全部</string>
     <string name="squad_list_empty_title">未找到任何招募</string>
     <string name="squad_list_empty_desc">成为第一个发布招募的人，或者调整您的搜索筛选。</string>
+    <string name="squad_list_create_announcement">创建招募</string>
 
     <string name="squad_my_profile_required_title">需要个人资料</string>
     <string name="squad_my_profile_required_desc">在创建招募前，请先注册您的 Warframe 用户名、平台和区域。</string>
@@ -114,6 +115,9 @@
     <string name="squad_profile_saved_title">已注册资料:</string>
 
     <string name="squad_screen_offline_banner">与小队招募服务器的连接断开</string>
+    <string name="squad_notification_permission_dialog_title">需要通知权限</string>
+    <string name="squad_notification_permission_dialog_desc">启动小队搜索会话需要通知权限，以便您监控其状态并在通知栏中停止公告。</string>
+    <string name="squad_notification_permission_dialog_settings">设置</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">由 Cyberman Studios 开发</string>

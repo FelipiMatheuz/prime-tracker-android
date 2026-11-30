@@ -240,7 +240,7 @@ fun SquadOpportunityListContent(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_plus),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.squad_list_create_announcement),
                 modifier = Modifier.size(24.dp)
             )
         }

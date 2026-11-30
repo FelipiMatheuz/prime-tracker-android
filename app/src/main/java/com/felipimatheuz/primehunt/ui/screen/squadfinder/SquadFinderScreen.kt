@@ -59,12 +59,24 @@ fun SquadFinderScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var currentSubScreen by rememberSaveable { mutableStateOf(SquadSubScreen.LIST) }
     var previousSubScreen by rememberSaveable { mutableStateOf<SquadSubScreen?>(null) }
+    var isSavingProfile by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let { error ->
             snackbarHostState.showSnackbar(error)
             viewModel.onIntent(SquadFinderIntent.ClearError)
+        }
+    }
+
+    LaunchedEffect(state.isLoading, state.errorMessage, state.userProfile) {
+        if (isSavingProfile && !state.isLoading) {
+            if (state.errorMessage == null && state.userProfile != null) {
+                isSavingProfile = false
+                currentSubScreen = SquadSubScreen.CREATE
+            } else if (state.errorMessage != null) {
+                isSavingProfile = false
+            }
         }
     }
 
@@ -152,9 +164,10 @@ fun SquadFinderScreen(
 
                     SquadSubScreen.PROFILE -> SquadProfileContent(
                         userProfile = state.userProfile,
+                        isLoading = state.isLoading,
                         onSaveProfile = { nickname, platform, region ->
+                            isSavingProfile = true
                             viewModel.onIntent(SquadFinderIntent.SaveProfile(nickname, platform, region))
-                            currentSubScreen = SquadSubScreen.CREATE
                         },
                         onClose = {
                             currentSubScreen = previousSubScreen ?: SquadSubScreen.CREATE

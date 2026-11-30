@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.felipimatheuz.primehunt.domain.model.enums.GoalStatus
 import com.felipimatheuz.primehunt.domain.model.squad.Platform
 import com.felipimatheuz.primehunt.domain.model.squad.Region
+import com.felipimatheuz.primehunt.domain.repository.AuthRepository
 import com.felipimatheuz.primehunt.domain.repository.GoalRepository
 import com.felipimatheuz.primehunt.domain.repository.SquadRepository
 import com.felipimatheuz.primehunt.service.squad.SquadServiceController
@@ -25,20 +26,22 @@ import javax.inject.Inject
 class SquadFinderViewModel @Inject constructor(
     private val squadRepository: SquadRepository,
     private val goalRepository: GoalRepository,
+    private val authRepository: AuthRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel(), MviViewModel<SquadFinderState, SquadFinderIntent> {
 
     private val _state = MutableStateFlow(SquadFinderState())
     override val state: StateFlow<SquadFinderState> = _state.asStateFlow()
 
-    private var announcementsJob: Job? = null
+    private var lastUserId: String? = null
+    private var userProfileJob: Job? = null
+    private var ownAnnouncementJob: Job? = null
+    private var publicAnnouncementsJob: Job? = null
 
     init {
         observeConnectionState()
-        loadUserProfile()
-        observeOwnAnnouncement()
         observeAvailableGoals()
-        observePublicAnnouncements()
+        observeAuthState()
     }
 
     override fun onIntent(intent: SquadFinderIntent) {
@@ -58,6 +61,38 @@ class SquadFinderViewModel @Inject constructor(
         }
     }
 
+    private fun observeAuthState() {
+        viewModelScope.launch {
+            authRepository.authState.collect { authState ->
+                val newUserId = authState.currentUser?.userId
+                if (newUserId != lastUserId) {
+                    lastUserId = newUserId
+                    onUserChanged(newUserId)
+                }
+            }
+        }
+    }
+
+    private fun onUserChanged(userId: String?) {
+        userProfileJob?.cancel()
+        ownAnnouncementJob?.cancel()
+        publicAnnouncementsJob?.cancel()
+
+        _state.update {
+            it.copy(
+                userProfile = null,
+                ownAnnouncement = null,
+                publicAnnouncements = emptyList()
+            )
+        }
+
+        if (userId != null) {
+            loadUserProfile()
+            observeOwnAnnouncement()
+            observePublicAnnouncements()
+        }
+    }
+
     private fun observeConnectionState() {
         viewModelScope.launch {
             squadRepository.observeConnectionState()
@@ -69,7 +104,8 @@ class SquadFinderViewModel @Inject constructor(
     }
 
     private fun loadUserProfile() {
-        viewModelScope.launch {
+        userProfileJob?.cancel()
+        userProfileJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             val result = squadRepository.getProfile()
             result.onSuccess { profile ->
@@ -80,6 +116,7 @@ class SquadFinderViewModel @Inject constructor(
                         regionFilter = it.regionFilter ?: profile?.region
                     )
                 }
+                observePublicAnnouncements()
             }.onFailure { error ->
                 _state.update {
                     it.copy(
@@ -92,7 +129,8 @@ class SquadFinderViewModel @Inject constructor(
     }
 
     private fun observeOwnAnnouncement() {
-        viewModelScope.launch {
+        ownAnnouncementJob?.cancel()
+        ownAnnouncementJob = viewModelScope.launch {
             squadRepository.observeOwnAnnouncement()
                 .catch { e -> _state.update { it.copy(errorMessage = e.message) } }
                 .collect { own ->
@@ -113,8 +151,8 @@ class SquadFinderViewModel @Inject constructor(
     }
 
     private fun observePublicAnnouncements() {
-        announcementsJob?.cancel()
-        announcementsJob = viewModelScope.launch {
+        publicAnnouncementsJob?.cancel()
+        publicAnnouncementsJob = viewModelScope.launch {
             squadRepository.observePublicAnnouncements(
                 targetIdFilter = _state.value.targetIdFilter,
                 platformFilter = _state.value.platformFilter,

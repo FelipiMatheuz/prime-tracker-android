@@ -18,7 +18,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -48,12 +50,12 @@ class SquadFinderService : Service() {
             ACTION_STOP -> handleStop()
         }
 
-        return START_STICKY
+        return START_REDELIVER_INTENT
     }
 
     private fun handleStart(intent: Intent?) {
         if (authRepository.getCurrentUser() == null) {
-            stopSelf()
+            handleStop()
             return
         }
 
@@ -90,21 +92,50 @@ class SquadFinderService : Service() {
                 foregroundType
             )
         } catch (_: Exception) {
-            // Fallback for startup constraints
+            handleStop()
+            return
         }
 
-        startConnectionMonitoring()
-        startHeartbeatLoop()
+        validateAndRestoreSession()
+    }
+
+    private fun validateAndRestoreSession() {
+        serviceScope.launch {
+            val ownAnnouncement = runCatching {
+                squadRepository.observeOwnAnnouncement().first()
+            }.getOrNull()
+
+            if (ownAnnouncement == null) {
+                handleStop()
+            } else {
+                currentTargetName = ownAnnouncement.targetName
+                currentPlatform = ownAnnouncement.platform
+                currentRegion = ownAnnouncement.region
+
+                squadNotificationManager.updateNotification(
+                    targetName = currentTargetName,
+                    platform = currentPlatform,
+                    region = currentRegion,
+                    isConnected = isConnected
+                )
+
+                startConnectionMonitoring()
+                startHeartbeatLoop()
+            }
+        }
     }
 
     private fun handleStop() {
         heartbeatJob?.cancel()
         connectionJob?.cancel()
 
-        serviceScope.launch {
-            runCatching { squadRepository.deleteAnnouncement() }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+
+        CoroutineScope(Dispatchers.IO).launch {
+            withTimeoutOrNull(3000L.milliseconds) {
+                runCatching { squadRepository.deleteAnnouncement() }
+            }
         }
     }
 
@@ -136,13 +167,19 @@ class SquadFinderService : Service() {
                 }
                 val result = squadRepository.heartbeatAnnouncement()
                 if (result.isFailure) {
-                    isConnected = false
-                    squadNotificationManager.updateNotification(
-                        targetName = currentTargetName,
-                        platform = currentPlatform,
-                        region = currentRegion,
+                    val exception = result.exceptionOrNull()
+                    if (exception is IllegalStateException && (exception.message?.contains("does not exist") == true)) {
+                        handleStop()
+                        break
+                    } else {
                         isConnected = false
-                    )
+                        squadNotificationManager.updateNotification(
+                            targetName = currentTargetName,
+                            platform = currentPlatform,
+                            region = currentRegion,
+                            isConnected = false
+                        )
+                    }
                 }
             }
         }
@@ -153,6 +190,12 @@ class SquadFinderService : Service() {
         serviceScope.cancel()
         squadNotificationManager.cancelNotification()
         super.onDestroy()
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        serviceScope.cancel()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     companion object {

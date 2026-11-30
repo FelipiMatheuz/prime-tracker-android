@@ -50,7 +50,16 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun signIn(): AuthState {
         _authState.value = AuthState.Authenticating
-        val result = googleCredential.signUpCredentialManager()
+        val result = try {
+            googleCredential.signUpCredentialManager()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            _authState.value = AuthState.Unauthenticated
+            throw error
+        } catch (error: Exception) {
+            val failure = AuthState.AuthError(error.message ?: "Sign in error")
+            _authState.value = failure
+            return failure
+        }
         val user = result.data
         val newState = if (user != null) {
             AuthState.Authenticated(user)

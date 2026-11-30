@@ -83,6 +83,7 @@
     <string name="squad_list_filter_region_all">Região: Todas</string>
     <string name="squad_list_empty_title">Nenhuma oportunidade encontrada</string>
     <string name="squad_list_empty_desc">Seja o primeiro a publicar um anúncio ou ajuste seus filtros de busca.</string>
+    <string name="squad_list_create_announcement">Criar Anúncio</string>
 
     <string name="squad_my_profile_required_title">Perfil Necessário</string>
     <string name="squad_my_profile_required_desc">Cadastre seu Nome de usuário, Plataforma e Região do Warframe antes de criar um anúncio.</string>
@@ -114,6 +115,9 @@
     <string name="squad_profile_saved_title">Perfil Cadastrado:</string>
 
     <string name="squad_screen_offline_banner">Sem conexão com o servidor do Squad Finder</string>
+    <string name="squad_notification_permission_dialog_title">Permissão de Notificação Necessária</string>
+    <string name="squad_notification_permission_dialog_desc">A permissão de notificação é necessária para iniciar a sessão do esquadrão para que você possa acompanhar seu status e encerrá-la através da barra de notificações.</string>
+    <string name="squad_notification_permission_dialog_settings">Configurações</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">por Cyberman Studios</string>

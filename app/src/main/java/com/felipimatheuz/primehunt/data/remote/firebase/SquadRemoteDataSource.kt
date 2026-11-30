@@ -5,13 +5,18 @@ import com.felipimatheuz.primehunt.data.remote.dto.ProfileDto
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 interface SquadRemoteDataSource {
     fun observeConnectionState(): Flow<Boolean>
@@ -96,7 +101,47 @@ class FirebaseSquadRemoteDataSource @Inject constructor(
         estimatedServerTime: Long
     ): Result<Unit> = runCatching {
         val newExpiresAt = estimatedServerTime + EXPIRATION_TTL_MS
-        announcementsRef.child(userId).child("expiresAt").setValue(newExpiresAt).await()
+        suspendCancellableCoroutine { continuation ->
+            announcementsRef.child(userId).runTransaction(object : Transaction.Handler {
+                override fun doTransaction(currentData: MutableData): Transaction.Result {
+                    if (currentData.value == null) {
+                        return Transaction.abort()
+                    }
+                    val announcement = currentData.getValue(AnnouncementDto::class.java)
+                    if (announcement == null ||
+                        announcement.userId.isBlank() ||
+                        announcement.targetId.isBlank() ||
+                        announcement.nickname.isBlank()
+                    ) {
+                        return Transaction.abort()
+                    }
+                    currentData.child("expiresAt").value = newExpiresAt
+                    return Transaction.success(currentData)
+                }
+
+                override fun onComplete(
+                    error: DatabaseError?,
+                    committed: Boolean,
+                    currentData: DataSnapshot?
+                ) {
+                    if (error != null) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(error.toException())
+                        }
+                    } else if (!committed) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(
+                                IllegalStateException("Announcement session does not exist or is incomplete.")
+                            )
+                        }
+                    } else {
+                        if (continuation.isActive) {
+                            continuation.resume(Unit)
+                        }
+                    }
+                }
+            })
+        }
     }
 
     override suspend fun deleteAnnouncement(userId: String): Result<Unit> = runCatching {
@@ -122,7 +167,6 @@ class FirebaseSquadRemoteDataSource @Inject constructor(
     }
 
     companion object {
-        const val HEARTBEAT_INTERVAL_MS = 120_000L // 2 minutes
-        const val EXPIRATION_TTL_MS = 300_000L     // 5 minutes
+        const val EXPIRATION_TTL_MS = 300_000L
     }
 }

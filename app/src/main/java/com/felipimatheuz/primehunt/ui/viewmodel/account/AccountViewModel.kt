@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class AccountViewModel @Inject constructor(
@@ -69,9 +71,15 @@ class AccountViewModel @Inject constructor(
 
     private fun requestSignOut() {
         viewModelScope.launch {
-            val hasActiveAnnouncement = runCatching {
-                squadRepository.observeOwnAnnouncement().first() != null
-            }.getOrDefault(false)
+            _state.update { it.copy(isLoading = true) }
+
+            val hasActiveAnnouncement = withTimeoutOrNull(1500L.milliseconds) {
+                runCatching {
+                    squadRepository.observeOwnAnnouncement().first() != null
+                }.getOrDefault(false)
+            } ?: false
+
+            _state.update { it.copy(isLoading = false) }
 
             if (hasActiveAnnouncement) {
                 _state.update { it.copy(showLogoutConfirmation = true) }
@@ -87,7 +95,9 @@ class AccountViewModel @Inject constructor(
 
             // Stop foreground service and attempt remote announcement deletion
             SquadServiceController.stopSession(context)
-            runCatching { squadRepository.deleteAnnouncement() }
+            withTimeoutOrNull(2000L.milliseconds) {
+                runCatching { squadRepository.deleteAnnouncement() }
+            }
 
             // Execute auth sign out
             authRepository.signOut()

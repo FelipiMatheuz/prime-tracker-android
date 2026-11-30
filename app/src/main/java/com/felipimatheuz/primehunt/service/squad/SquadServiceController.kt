@@ -25,6 +25,17 @@ object SquadServiceController {
         ContextCompat.startForegroundService(context, intent)
     }
 
+    fun hasNotificationPermission(context: Context): Boolean {
+        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
     fun stopSession(context: Context) {
         val intent = Intent(context, SquadFinderService::class.java).apply {
             action = SquadFinderService.ACTION_STOP

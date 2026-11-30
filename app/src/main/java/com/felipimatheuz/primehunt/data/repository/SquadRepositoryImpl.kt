@@ -12,12 +12,16 @@ import com.felipimatheuz.primehunt.domain.repository.AuthRepository
 import com.felipimatheuz.primehunt.domain.repository.SquadRepository
 import com.felipimatheuz.primehunt.domain.model.enums.PrimePartType
 import com.felipimatheuz.primehunt.domain.util.StringFormatter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
 class SquadRepositoryImpl @Inject constructor(
@@ -106,15 +110,23 @@ class SquadRepositoryImpl @Inject constructor(
         remoteDataSource.deleteAnnouncement(userId).getOrThrow()
     }
 
+    private fun expiryTimerFlow(periodMs: Long = EXPIRY_TICK_INTERVAL_MS): Flow<Long> = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(periodMs.milliseconds)
+        }
+    }
+
     override fun observeOwnAnnouncement(): Flow<SquadAnnouncement?> {
         val currentUserId = authRepository.getCurrentUser()?.userId ?: return flowOf(null)
 
         return combine(
             remoteDataSource.observeAnnouncements(),
             remoteDataSource.observeServerTimeOffset(),
-            primeDataStore.baseData
-        ) { dtos, offset, baseData ->
-            val estimatedServerTime = System.currentTimeMillis() + offset
+            primeDataStore.baseData,
+            expiryTimerFlow()
+        ) { dtos, offset, baseData, currentTime ->
+            val estimatedServerTime = currentTime + offset
             val ownDto = dtos.firstOrNull { it.userId == currentUserId } ?: return@combine null
 
             val isExpired = ownDto.expiresAt <= estimatedServerTime
@@ -122,7 +134,7 @@ class SquadRepositoryImpl @Inject constructor(
 
             val targetName = resolveTargetName(ownDto.targetId, baseData)
             SquadMapper.mapAnnouncementToDomain(ownDto, currentUserId, estimatedServerTime, targetName)
-        }
+        }.distinctUntilChanged()
     }
 
     override fun observePublicAnnouncements(
@@ -135,9 +147,10 @@ class SquadRepositoryImpl @Inject constructor(
         return combine(
             remoteDataSource.observeAnnouncements(),
             remoteDataSource.observeServerTimeOffset(),
-            primeDataStore.baseData
-        ) { dtos, offset, baseData ->
-            val estimatedServerTime = System.currentTimeMillis() + offset
+            primeDataStore.baseData,
+            expiryTimerFlow()
+        ) { dtos, offset, baseData, currentTime ->
+            val estimatedServerTime = currentTime + offset
 
             dtos.asSequence()
                 // Filter out current user's own announcement from public list
@@ -162,7 +175,7 @@ class SquadRepositoryImpl @Inject constructor(
                     }.thenByDescending { it.createdAt }
                 )
                 .toList()
-        }
+        }.distinctUntilChanged()
     }
 
     private fun getRequiredUserId(): String {
@@ -192,5 +205,9 @@ class SquadRepositoryImpl @Inject constructor(
             "ducat" -> "Ducat"
             else -> targetId
         }
+    }
+
+    companion object {
+        private const val EXPIRY_TICK_INTERVAL_MS = 5_000L
     }
 }

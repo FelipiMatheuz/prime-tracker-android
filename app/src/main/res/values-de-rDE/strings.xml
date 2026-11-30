@@ -83,6 +83,7 @@
     <string name="squad_list_filter_region_all">Region: Alle</string>
     <string name="squad_list_empty_title">Keine Angebote gefunden</string>
     <string name="squad_list_empty_desc">Erstelle als Erster eine Anzeige oder passe deine Suchfilter an.</string>
+    <string name="squad_list_create_announcement">Anzeige erstellen</string>
 
     <string name="squad_my_profile_required_title">Profil erforderlich</string>
     <string name="squad_my_profile_required_desc">Registriere deinen Warframe-Benutzernamen, Plattform und Region, bevor du eine Anzeige erstellst.</string>
@@ -114,6 +115,9 @@
     <string name="squad_profile_saved_title">Registriertes Profil:</string>
 
     <string name="squad_screen_offline_banner">Keine Verbindung zum Squad Finder-Server</string>
+    <string name="squad_notification_permission_dialog_title">Benachrichtigungsberechtigung Erforderlich</string>
+    <string name="squad_notification_permission_dialog_desc">Die Benachrichtigungsberechtigung ist erforderlich, um eine Squad-Sitzung zu starten, damit Sie deren Status überwachen und die Ankündigung über die Benachrichtigungsleiste beenden können.</string>
+    <string name="squad_notification_permission_dialog_settings">Einstellungen</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">von Cyberman Studios</string>

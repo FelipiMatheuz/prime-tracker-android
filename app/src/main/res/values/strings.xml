@@ -83,6 +83,7 @@
     <string name="squad_list_filter_region_all">Region: All</string>
     <string name="squad_list_empty_title">No opportunities found</string>
     <string name="squad_list_empty_desc">Be the first to publish an announcement or adjust your search filters.</string>
+    <string name="squad_list_create_announcement">Create Announcement</string>
 
     <string name="squad_my_profile_required_title">Profile Required</string>
     <string name="squad_my_profile_required_desc">Register your Warframe Username, Platform, and Region before creating an announcement.</string>
@@ -114,6 +115,9 @@
     <string name="squad_profile_saved_title">Registered Profile:</string>
 
     <string name="squad_screen_offline_banner">No connection to Squad Finder server</string>
+    <string name="squad_notification_permission_dialog_title">Notification Permission Required</string>
+    <string name="squad_notification_permission_dialog_desc">Notification permission is required to start a squad session so you can monitor its status and stop the announcement from the notification drawer.</string>
+    <string name="squad_notification_permission_dialog_settings">Settings</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">by Cyberman Studios</string>
