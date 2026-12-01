@@ -35,6 +35,8 @@ class SquadFinderService : Service() {
     private var heartbeatJob: Job? = null
     private var connectionJob: Job? = null
 
+    private var currentUserId: String? = null
+    private var currentCreatedAt: Long = 0L
     private var currentTargetName: String = ""
     private var currentPlatform: Platform = Platform.PC
     private var currentRegion: Region = Region.NORTH_AMERICA
@@ -108,6 +110,8 @@ class SquadFinderService : Service() {
             if (ownAnnouncement == null) {
                 handleStop()
             } else {
+                currentUserId = ownAnnouncement.userId
+                currentCreatedAt = ownAnnouncement.createdAt
                 currentTargetName = ownAnnouncement.targetName
                 currentPlatform = ownAnnouncement.platform
                 currentRegion = ownAnnouncement.region
@@ -132,9 +136,19 @@ class SquadFinderService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
 
-        CoroutineScope(Dispatchers.IO).launch {
-            withTimeoutOrNull(3000L.milliseconds) {
-                runCatching { squadRepository.deleteAnnouncement() }
+        val stoppedUserId = currentUserId
+        val stoppedCreatedAt = currentCreatedAt
+
+        if (!stoppedUserId.isNullOrBlank()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                withTimeoutOrNull(3000L.milliseconds) {
+                    runCatching {
+                        squadRepository.deleteAnnouncement(
+                            targetUserId = stoppedUserId,
+                            createdAt = stoppedCreatedAt
+                        )
+                    }
+                }
             }
         }
     }
@@ -160,7 +174,6 @@ class SquadFinderService : Service() {
         heartbeatJob?.cancel()
         heartbeatJob = serviceScope.launch {
             while (true) {
-                delay(HEARTBEAT_INTERVAL_MS.milliseconds)
                 if (authRepository.getCurrentUser() == null) {
                     handleStop()
                     break
@@ -181,6 +194,7 @@ class SquadFinderService : Service() {
                         )
                     }
                 }
+                delay(HEARTBEAT_INTERVAL_MS.milliseconds)
             }
         }
     }

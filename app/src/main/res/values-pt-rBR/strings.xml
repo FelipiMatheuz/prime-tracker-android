@@ -118,6 +118,7 @@
     <string name="squad_notification_permission_dialog_title">Permissão de Notificação Necessária</string>
     <string name="squad_notification_permission_dialog_desc">A permissão de notificação é necessária para iniciar a sessão do esquadrão para que você possa acompanhar seu status e encerrá-la através da barra de notificações.</string>
     <string name="squad_notification_permission_dialog_settings">Configurações</string>
+    <string name="account_logout_transfer_active_error">Não é possível sair enquanto um backup ou sincronização na nuvem estiver em andamento.</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">por Cyberman Studios</string>

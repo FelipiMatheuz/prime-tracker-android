@@ -25,7 +25,7 @@ interface SquadRemoteDataSource {
     suspend fun getProfile(userId: String): Result<ProfileDto?>
     suspend fun createAnnouncement(announcement: AnnouncementDto, estimatedServerTime: Long): Result<Unit>
     suspend fun heartbeatAnnouncement(userId: String, estimatedServerTime: Long): Result<Unit>
-    suspend fun deleteAnnouncement(userId: String): Result<Unit>
+    suspend fun deleteAnnouncement(userId: String, createdAt: Long? = null): Result<Unit>
     fun observeAnnouncements(): Flow<List<AnnouncementDto>>
 }
 
@@ -144,8 +144,50 @@ class FirebaseSquadRemoteDataSource @Inject constructor(
         }
     }
 
-    override suspend fun deleteAnnouncement(userId: String): Result<Unit> = runCatching {
-        announcementsRef.child(userId).removeValue().await()
+    override suspend fun deleteAnnouncement(
+        userId: String,
+        createdAt: Long?
+    ): Result<Unit> = runCatching {
+        if (createdAt == null) {
+            announcementsRef.child(userId).removeValue().await()
+            return@runCatching
+        }
+
+        suspendCancellableCoroutine { continuation ->
+            announcementsRef.child(userId).runTransaction(object : Transaction.Handler {
+                override fun doTransaction(currentData: MutableData): Transaction.Result {
+                    if (currentData.value == null) {
+                        return Transaction.success(currentData)
+                    }
+                    val announcement = currentData.getValue(AnnouncementDto::class.java)
+                    if (announcement != null && announcement.createdAt > 0L && announcement.createdAt != createdAt) {
+                        return Transaction.abort()
+                    }
+                    currentData.value = null
+                    return Transaction.success(currentData)
+                }
+
+                override fun onComplete(
+                    error: DatabaseError?,
+                    committed: Boolean,
+                    currentData: DataSnapshot?
+                ) {
+                    if (error != null) {
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(error.toException())
+                        }
+                    } else if (!committed) {
+                        if (continuation.isActive) {
+                            continuation.resume(Unit)
+                        }
+                    } else {
+                        if (continuation.isActive) {
+                            continuation.resume(Unit)
+                        }
+                    }
+                }
+            })
+        }
     }
 
     override fun observeAnnouncements(): Flow<List<AnnouncementDto>> = callbackFlow {

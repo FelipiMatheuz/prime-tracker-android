@@ -102,12 +102,15 @@ class SquadRepositoryImpl @Inject constructor(
         remoteDataSource.heartbeatAnnouncement(userId, estimatedServerTime).getOrThrow()
     }
 
-    override suspend fun deleteAnnouncement(): Result<Unit> = runCatching {
-        val userId = getRequiredUserId()
+    override suspend fun deleteAnnouncement(
+        targetUserId: String?,
+        createdAt: Long?
+    ): Result<Unit> = runCatching {
+        val userId = targetUserId ?: getRequiredUserId()
         val isConnected = remoteDataSource.observeConnectionState().first()
         if (!isConnected) throw IllegalStateException("Cannot delete announcement while offline.")
 
-        remoteDataSource.deleteAnnouncement(userId).getOrThrow()
+        remoteDataSource.deleteAnnouncement(userId, createdAt).getOrThrow()
     }
 
     private fun expiryTimerFlow(periodMs: Long = EXPIRY_TICK_INTERVAL_MS): Flow<Long> = flow {

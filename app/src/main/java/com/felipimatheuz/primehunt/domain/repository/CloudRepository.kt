@@ -1,6 +1,11 @@
 package com.felipimatheuz.primehunt.domain.repository
 
+import kotlinx.coroutines.flow.StateFlow
+
 interface CloudRepository {
+    val isTransferActive: StateFlow<Boolean>
+    fun setTransferActive(active: Boolean)
+
     data class MigrationResult(
         val itemsInserted: Int,
         val ignoredKeys: List<String>

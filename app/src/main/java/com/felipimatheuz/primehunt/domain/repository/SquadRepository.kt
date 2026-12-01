@@ -12,7 +12,10 @@ interface SquadRepository {
     suspend fun getProfile(): Result<UserProfile?>
     suspend fun createAnnouncement(targetId: String, note: String? = null): Result<SquadAnnouncement>
     suspend fun heartbeatAnnouncement(): Result<Unit>
-    suspend fun deleteAnnouncement(): Result<Unit>
+    suspend fun deleteAnnouncement(
+        targetUserId: String? = null,
+        createdAt: Long? = null
+    ): Result<Unit>
     fun observeOwnAnnouncement(): Flow<SquadAnnouncement?>
     fun observePublicAnnouncements(
         targetIdFilter: String? = null,

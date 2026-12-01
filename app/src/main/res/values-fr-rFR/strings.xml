@@ -118,6 +118,7 @@
     <string name="squad_notification_permission_dialog_title">Autorisation de Notification Requise</string>
     <string name="squad_notification_permission_dialog_desc">L\'autorisation de notification est requise pour démarrer une session d\'escouade afin de suivre son statut et de l\'arrêter depuis le tiroir de notifications.</string>
     <string name="squad_notification_permission_dialog_settings">Paramètres</string>
+    <string name="account_logout_transfer_active_error">Impossible de se déconnecter pendant qu\'une sauvegarde ou synchronisation dans le cloud est en cours.</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">par Cyberman Studios</string>

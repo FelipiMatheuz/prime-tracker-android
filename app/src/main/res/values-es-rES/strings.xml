@@ -118,6 +118,7 @@
     <string name="squad_notification_permission_dialog_title">Permiso de Notificación Requerido</string>
     <string name="squad_notification_permission_dialog_desc">Se requiere permiso de notificación para iniciar la sesión de escuadrón para que puedas monitorear su estado y detener el anuncio desde la barra de notificaciones.</string>
     <string name="squad_notification_permission_dialog_settings">Ajustes</string>
+    <string name="account_logout_transfer_active_error">No se puede cerrar sesión mientras haya una copia de seguridad o sincronización en curso.</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">por Cyberman Studios</string>

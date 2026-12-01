@@ -118,6 +118,7 @@
     <string name="squad_notification_permission_dialog_title">需要通知权限</string>
     <string name="squad_notification_permission_dialog_desc">启动小队搜索会话需要通知权限，以便您监控其状态并在通知栏中停止公告。</string>
     <string name="squad_notification_permission_dialog_settings">设置</string>
+    <string name="account_logout_transfer_active_error">云端备份或同步进行中，无法退出登录。</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">由 Cyberman Studios 开发</string>

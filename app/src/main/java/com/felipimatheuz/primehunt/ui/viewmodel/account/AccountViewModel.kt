@@ -3,8 +3,10 @@ package com.felipimatheuz.primehunt.ui.viewmodel.account
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.felipimatheuz.primehunt.R
 import com.felipimatheuz.primehunt.domain.model.AuthState
 import com.felipimatheuz.primehunt.domain.repository.AuthRepository
+import com.felipimatheuz.primehunt.domain.repository.CloudRepository
 import com.felipimatheuz.primehunt.domain.repository.SquadRepository
 import com.felipimatheuz.primehunt.service.squad.SquadServiceController
 import com.felipimatheuz.primehunt.ui.mvi.MviViewModel
@@ -24,6 +26,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class AccountViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val squadRepository: SquadRepository,
+    private val cloudRepository: CloudRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel(), MviViewModel<AccountState, AccountIntent> {
 
@@ -70,6 +73,13 @@ class AccountViewModel @Inject constructor(
     }
 
     private fun requestSignOut() {
+        if (cloudRepository.isTransferActive.value) {
+            _state.update {
+                it.copy(errorMessage = context.getString(R.string.account_logout_transfer_active_error))
+            }
+            return
+        }
+
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
 
@@ -90,6 +100,13 @@ class AccountViewModel @Inject constructor(
     }
 
     private fun performSignOut() {
+        if (cloudRepository.isTransferActive.value) {
+            _state.update {
+                it.copy(errorMessage = context.getString(R.string.account_logout_transfer_active_error))
+            }
+            return
+        }
+
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, showLogoutConfirmation = false, errorMessage = null) }
 
@@ -100,9 +117,15 @@ class AccountViewModel @Inject constructor(
             }
 
             // Execute auth sign out
-            authRepository.signOut()
-
-            _state.update { it.copy(isLoading = false) }
+            try {
+                authRepository.signOut()
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update { it.copy(errorMessage = error.message ?: "Sign out failed") }
+            } finally {
+                _state.update { it.copy(isLoading = false) }
+            }
         }
     }
 }

@@ -118,6 +118,7 @@
     <string name="squad_notification_permission_dialog_title">Notification Permission Required</string>
     <string name="squad_notification_permission_dialog_desc">Notification permission is required to start a squad session so you can monitor its status and stop the announcement from the notification drawer.</string>
     <string name="squad_notification_permission_dialog_settings">Settings</string>
+    <string name="account_logout_transfer_active_error">Cannot sign out while a cloud backup or sync is in progress.</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">by Cyberman Studios</string>

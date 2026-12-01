@@ -118,6 +118,7 @@
     <string name="squad_notification_permission_dialog_title">Benachrichtigungsberechtigung Erforderlich</string>
     <string name="squad_notification_permission_dialog_desc">Die Benachrichtigungsberechtigung ist erforderlich, um eine Squad-Sitzung zu starten, damit Sie deren Status überwachen und die Ankündigung über die Benachrichtigungsleiste beenden können.</string>
     <string name="squad_notification_permission_dialog_settings">Einstellungen</string>
+    <string name="account_logout_transfer_active_error">Abmeldung nicht möglich, solange eine Sicherung oder Synchronisierung in der Cloud läuft.</string>
 
     <!-- Splash & Sync -->
     <string name="by_owner">von Cyberman Studios</string>
