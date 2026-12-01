@@ -1,28 +1,48 @@
 package com.felipimatheuz.primehunt.domain.usecase.cloud
 
+import com.felipimatheuz.primehunt.domain.model.UserData
 import com.felipimatheuz.primehunt.domain.model.prefs.CloudUiPrefs
-import com.felipimatheuz.primehunt.domain.repository.CloudRepository
+import com.felipimatheuz.primehunt.domain.repository.AuthRepository
 import com.felipimatheuz.primehunt.domain.repository.CloudRemoteDataSource
+import com.felipimatheuz.primehunt.domain.repository.CloudRepository
 import com.felipimatheuz.primehunt.domain.repository.UiPreferencesRepository
 import com.felipimatheuz.primehunt.ui.viewmodel.cloud.CloudActionResult
-import io.mockk.*
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class PerformMigrationUseCaseTest {
 
     private val remoteDataSource = mockk<CloudRemoteDataSource>()
-    private val cloudRepository = mockk<CloudRepository>()
+    private val cloudRepository = mockk<CloudRepository>(relaxed = true)
     private val uiPreferencesRepository = mockk<UiPreferencesRepository>()
-    private val useCase = PerformMigrationUseCase(remoteDataSource, cloudRepository, uiPreferencesRepository)
+    private val authRepository = mockk<AuthRepository>()
+    private val useCase = PerformMigrationUseCase(remoteDataSource, cloudRepository, uiPreferencesRepository, authRepository)
 
     private val userId = "test_user_id"
+
+    @Before
+    fun setup() {
+        every { authRepository.getCurrentUser() } returns UserData(userId, "Test User", "test@email.com")
+    }
 
     @Test
     fun `invoke should return SuccessMigration when migration is successful`() = runTest {

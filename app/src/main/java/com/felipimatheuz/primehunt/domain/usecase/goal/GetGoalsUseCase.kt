@@ -52,10 +52,11 @@ class GetGoalsUseCase @Inject constructor(
             TargetDomain(it.id, "${it.era.name} ${it.name}", GoalTargetType.RELIC)
         }
         
-        val formaTargets = listOf(
-            TargetDomain("forma_blueprint", "Forma Blueprint", GoalTargetType.FORMA)
+        val otherTargets = listOf(
+            TargetDomain("forma_blueprint", "Forma: Blueprint", GoalTargetType.OTHER),
+            TargetDomain("ducat", "Ducat", GoalTargetType.OTHER)
         )
 
-        setTargets + synthesizedBlueprints + partTargets + relicTargets + formaTargets
+        setTargets + synthesizedBlueprints + partTargets + relicTargets + otherTargets
     }
 }

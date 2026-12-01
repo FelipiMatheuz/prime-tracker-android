@@ -46,6 +46,7 @@ import com.felipimatheuz.primehunt.R
 import com.felipimatheuz.primehunt.domain.model.enums.GoalTargetType
 import com.felipimatheuz.primehunt.domain.model.GoalTagDomain
 import com.felipimatheuz.primehunt.domain.model.TargetDomain
+import com.felipimatheuz.primehunt.ui.util.TargetLocalizationHelper
 import com.felipimatheuz.primehunt.ui.modifier.PressIntensity
 import com.felipimatheuz.primehunt.ui.modifier.pressScale
 import com.felipimatheuz.primehunt.ui.screen.components.GoalTagChip
@@ -53,6 +54,7 @@ import com.felipimatheuz.primehunt.ui.screen.components.GoalTagChip
 data class GoalFormState(
     val targetType: GoalTargetType,
     val targetQuery: String,
+    val selectedTarget: TargetDomain? = null,
     val suggestions: List<TargetDomain>,
     val quantity: Int,
     val selectedTag: GoalTagDomain?,
@@ -164,9 +166,19 @@ fun GoalForm(
             )
         }
 
+        val displayedTargetValue = if (state.readOnlyTarget || state.selectedTarget != null) {
+            TargetLocalizationHelper.getLocalizedTargetName(
+                targetName = if (state.selectedTarget != null) state.selectedTarget.name else state.targetQuery,
+                targetType = state.targetType,
+                targetId = state.selectedTarget?.id ?: ""
+            )
+        } else {
+            state.targetQuery
+        }
+
         if (state.readOnlyTarget) {
             OutlinedTextField(
-                value = state.targetQuery,
+                value = displayedTargetValue,
                 onValueChange = {},
                 readOnly = true,
                 enabled = false,
@@ -175,7 +187,7 @@ fun GoalForm(
             )
         } else {
             AutocompleteTextField(
-                value = state.targetQuery,
+                value = displayedTargetValue,
                 onValueChange = actions.onTargetQueryChange,
                 suggestions = state.suggestions,
                 onSuggestionSelected = actions.onTargetSelected,
