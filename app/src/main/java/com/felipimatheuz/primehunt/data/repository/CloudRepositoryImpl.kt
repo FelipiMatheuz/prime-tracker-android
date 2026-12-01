@@ -33,11 +33,17 @@ class CloudRepositoryImpl @Inject constructor(
     private val parser: LegacyMigrationParser
 ) : CloudRepository {
 
+    private val transferLock = Any()
+    private var activeTransfers = 0
     private val _isTransferActive = MutableStateFlow(false)
     override val isTransferActive: StateFlow<Boolean> = _isTransferActive.asStateFlow()
 
     override fun setTransferActive(active: Boolean) {
         _isTransferActive.value = active
+        synchronized(transferLock) {
+            activeTransfers = (activeTransfers + if (active) 1 else -1).coerceAtLeast(0)
+            _isTransferActive.value = activeTransfers > 0
+        }
     }
 
     override suspend fun performMigration(
